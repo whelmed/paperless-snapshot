@@ -438,6 +438,8 @@ def _filename_template_uses_custom_fields(doc: Document) -> bool:
 def update_filename_and_move_files(
     sender,
     instance: Document | CustomFieldInstance,
+    *,
+    raise_on_error: bool = False,
     **kwargs,
 ) -> None:
     if isinstance(instance, CustomFieldInstance):
@@ -484,6 +486,7 @@ def update_filename_and_move_files(
         # So freshen up the data before doing anything
         instance.refresh_from_db()
 
+        move_error = None
         try:
             old_filename = instance.filename
             old_source_path = instance.source_path
@@ -646,6 +649,8 @@ def update_filename_and_move_files(
             instance.filename = old_filename
             instance.archive_filename = old_archive_filename
 
+            move_error = e
+
         # finally, remove any empty sub folders. This will do nothing if
         # something has failed above.
         if not old_source_path.is_file():
@@ -660,6 +665,11 @@ def update_filename_and_move_files(
                 root=settings.ARCHIVE_DIR,
             )
 
+        if raise_on_error and move_error is not None:
+            raise CannotMoveFilesException(
+                f"Document {instance.pk}: rename failed; verify file and database state before retrying.",
+            ) from move_error
+
     # Keep version files in sync with root
     if instance.root_document_id is None:
         for version_doc in Document.objects.filter(root_document_id=instance.pk).only(
@@ -668,6 +678,7 @@ def update_filename_and_move_files(
             update_filename_and_move_files(
                 Document,
                 version_doc,
+                raise_on_error=raise_on_error,
             )
 
 

@@ -35,29 +35,6 @@ Check run, result and what it establishes
 Decision, rationale and next action
 ```
 
-## Lab A — Investigation and plan
-
-**Lessons 2 and 3. First segment 30 minutes, second segment 35 minutes.**
-
-### What you receive
-
-The pinned application, the operator request, relevant source and existing tests. The command and receiver are still the original versions. The diagnostic tests express the agreed failure-reporting requirement and are expected to fail at this starting point.
-
-### Investigation, 30 minutes
-
-1. **Confirm the environment**, about 3 minutes. Use the common starting check and identify where project instructions apply.
-2. **Ask one question that affects the design**, about 5 minutes. Consider what the operator or scheduled caller must do after one failure. Write your question before reading the policy card below, then record which part it settles and what remains open.
-3. **Trace the behavior with Codex**, about 12 minutes. Start at `src/documents/management/commands/document_renamer.py`. Follow `post_save.send` into `update_filename_and_move_files` in `src/documents/signals/handlers.py`. Inspect `PaperlessCommand.track` in the base command if progress output influences your conclusion. Verify one claim by reading the actual source.
-4. **Run the two checks below**, about 7 minutes. Explain the difference between their results.
-5. **Record observable completion**, about 3 minutes. Name the caller, the failure signal it needs, and a state check that the signal alone cannot replace.
-
-```bash
-uv run --frozen python course_lab.py check basic
-uv run --frozen python course_lab.py check failure
-```
-
-The basic check should pass. The failure group should report two failed tests and exit with status 1. Their important finding is `DID NOT RAISE`, either `CommandError` or `SystemExit`. An import error, missing dependency or failure before the command runs is a startup problem. Record it and ask for help. The two red tests establish the baseline defect for the exercise.
-
 ### Policy card for this exercise
 
 - The caller must receive a nonzero exit status if an expected per-document rename failure occurs.
@@ -69,14 +46,42 @@ The basic check should pass. The failure group should report two failed tests an
 
 These are supplied training requirements. They apply to the controlled collection in this exercise.
 
-### Planning, 35 minutes
 
-1. **Compare two places to change behavior**, about 10 minutes. Ask Codex to examine a command-only change and an explicit error-propagation contract on the receiver. Verify whether the current signal response distinguishes handled failure from success. Identify one other caller affected by changing receiver behavior.
-2. **Choose a bounded route**, about 10 minutes. Describe the change, what existing behavior must hold, and why the added mechanism earns its place. You can challenge the supplied direction with evidence.
-3. **Specify verification**, about 10 minutes. Predict the result for two documents when one move fails. Include stored paths and accessible bytes. Decide what a call-count assertion leaves unproved.
-4. **Write your handoff**, about 5 minutes. Record the plan, the chosen check and one scope exclusion. The next lab supplies its own reviewed contract, so your file is unnecessary after lunch.
+## Lab B — Bounded implementation and review
 
-**Ready for the debrief** when you can explain a verified source claim, the caller's completion condition, your proposed boundary and a check that could expose a wrong result. No implementation is required in Lab A.
+**Lessons 4 and 5. Implementation 40 minutes, review 35 minutes.**
+
+### What you receive
+
+A fresh reference plan and a reviewed receiver contract. The command still needs reporting. The preloaded receiver accepts the optional `raise_on_error=True` keyword on the signal, attempts its existing restoration/cleanup, then raises `CannotMoveFilesException` for a handled rename failure. Existing callers using the default keep their earlier behavior. A reported failure may still require recovery. Inspect the contract in source before using it.
+
+The implementation file is `src/documents/management/commands/document_renamer.py`. The receiver contract is supplied to keep the core implementation within this segment. If you find a reason to change it, record that finding and ask the trainer before expanding the implementation boundary.
+
+### Implementation, 40 minutes
+
+1. **Confirm the starter**, about 4 minutes. Run the common starting check and `check basic`. Run `check failure` and confirm the expected two red checks.
+2. **Brief Codex**, about 6 minutes. Give it the policy card, the supplied receiver contract and the command boundary. Ask for the smallest complete change before implementation. Inspect the consequential decision in its proposal.
+3. **Implement and inspect**, about 18 minutes. Work with Codex. Keep the agreed output contract and caller behavior. Inspect the diff, including new files. Use a focused follow-up where needed. A sound first change can proceed after verification.
+4. **Run the focused check and suite**, about 8 minutes. Read the assertions in one test and explain which behavior would cause it to fail. If you identify a real gap, strengthen verification or record the additional evidence needed.
+5. **Record the candidate**, about 4 minutes. Save the diff and the executed evidence in your change record.
+
+```bash
+uv run --frozen python course_lab.py check failure
+uv run --frozen python course_lab.py check suite
+git diff --check
+git diff -- src/documents/management/commands/document_renamer.py
+```
+
+The failure group should now pass. The current reference suite has 84 cases. A passing count alone cannot settle acceptance. If a check remains red, distinguish a behavioral defect from a blocked tool or setup problem. Preserve your work and use the trainer's reference candidate for the review segment if you need it. Record which candidate you reviewed.
+
+### Review, 35 minutes
+
+1. **Review against the requirement**, about 10 minutes. Use Codex to focus attention. Choose one consequential claim and verify it yourself against source, a caller or observed state. Use the code-review field guide to decide how far to investigate.
+2. **Inspect the evidence**, about 10 minutes. Find the assertions for partial completion and restoration failure. Explain why one could require recovery while another could permit retry. State one limit of a zero-failure summary.
+3. **Make the decision**, about 10 minutes. Accept, request a specific correction, reject, or ask for the missing evidence. State what supports your verdict. Identify optional improvements separately.
+4. **Prepare the handoff**, about 5 minutes. Record candidate identity, evidence, remaining uncertainty and the next supported action. A partner will read it during the debrief.
+
+**Ready for the debrief** when another engineer can identify the candidate and your reason for accepting or holding it. A justified hold can demonstrate the required judgment. Lab C supplies a reference candidate independently of this result.
 
 
 ## Finishing and getting help
