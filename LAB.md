@@ -1,7 +1,3 @@
-# Lab B reference solution
-
-This checkpoint supplies the completed command for trainer review or a labelled learner fallback. The failure-reporting group and full suite should pass.
-
 # Student lab guide
 
 Draft 1, refined during the second code rehearsal on 1 December 2026
@@ -51,41 +47,60 @@ Decision, rationale and next action
 These are supplied training requirements. They apply to the controlled collection in this exercise.
 
 
-## Lab B — Bounded implementation and review
+## Lab C — Local release and operational response
 
-**Lessons 4 and 5. Implementation 40 minutes, review 35 minutes.**
+**Lesson 6. Operations 40 minutes.**
 
 ### What you receive
 
-A fresh reference plan and a reviewed receiver contract. The command still needs reporting. The preloaded receiver accepts the optional `raise_on_error=True` keyword on the signal, attempts its existing restoration/cleanup, then raises `CannotMoveFilesException` for a handled rename failure. Existing callers using the default keep their earlier behavior. A reported failure may still require recovery. Inspect the contract in source before using it.
+A fresh reference candidate and a release manifest, plus a persistent disposable database/media fixture. The fixture has three synthetic documents with originals, archives and thumbnails. The wrapper runs the real Django management command in a separate process. A controlled storage incident occurs during the first batch. Subsequent retry uses normal storage behavior.
 
-The implementation file is `src/documents/management/commands/document_renamer.py`. The receiver contract is supplied to keep the core implementation within this segment. If you find a reason to change it, record that finding and ask the trainer before expanding the implementation boundary.
+The fixture commands skip Django's global system checks because they exercise this local management path. The exercise's candidate check compares the two changed source files with their reference hashes. This is the defined release check for the lab.
 
-### Implementation, 40 minutes
+### First trial and incident, 15 minutes
 
-1. **Confirm the starter**, about 4 minutes. Run the common starting check and `check basic`. Run `check failure` and confirm the expected two red checks.
-2. **Brief Codex**, about 6 minutes. Give it the policy card, the supplied receiver contract and the command boundary. Ask for the smallest complete change before implementation. Inspect the consequential decision in its proposal.
-3. **Implement and inspect**, about 18 minutes. Work with Codex. Keep the agreed output contract and caller behavior. Inspect the diff, including new files. Use a focused follow-up where needed. A sound first change can proceed after verification.
-4. **Run the focused check and suite**, about 8 minutes. Read the assertions in one test and explain which behavior would cause it to fail. If you identify a real gap, strengthen verification or record the additional evidence needed.
-5. **Record the candidate**, about 4 minutes. Save the diff and the executed evidence in your change record.
+1. Use the common starting check, then run these steps separately. `preflight` should report `candidate_matches: true`. Initialize only once. Inspection should show three accessible originals and archives. The initial health check should return `[]` and exit 0.
 
 ```bash
-uv run --frozen python course_lab.py check failure
-uv run --frozen python course_lab.py check suite
-git diff --check
-git diff -- src/documents/management/commands/document_renamer.py
+uv run --frozen python course_lab.py ops preflight
+uv run --frozen python course_lab.py ops init
+uv run --frozen python course_lab.py ops inspect
+uv run --frozen python course_lab.py ops check
 ```
 
-The failure group should now pass. The current reference suite has 84 cases. A passing count alone cannot settle acceptance. If a check remains red, distinguish a behavioral defect from a blocked tool or setup problem. Preserve your work and use the trainer's reference candidate for the review segment if you need it. Record which candidate you reviewed.
+2. Record the candidate identity and your prediction. Decide whether the controlled trial may proceed. If the candidate differs or the starting data is unhealthy, hold and ask for the correct snapshot.
+3. Run the first batch, then inspect its result. The injected incident should make the batch exit 1. That is evidence to investigate. The wrapper permits this incident run once.
 
-### Review, 35 minutes
+```bash
+uv run --frozen python course_lab.py ops run
+uv run --frozen python course_lab.py ops inspect
+uv run --frozen python course_lab.py ops check
+```
 
-1. **Review against the requirement**, about 10 minutes. Use Codex to focus attention. Choose one consequential claim and verify it yourself against source, a caller or observed state. Use the code-review field guide to decide how far to investigate.
-2. **Inspect the evidence**, about 10 minutes. Find the assertions for partial completion and restoration failure. Explain why one could require recovery while another could permit retry. State one limit of a zero-failure summary.
-3. **Make the decision**, about 10 minutes. Accept, request a specific correction, reject, or ask for the missing evidence. State what supports your verdict. Identify optional improvements separately.
-4. **Prepare the handoff**, about 5 minutes. Record candidate identity, evidence, remaining uncertainty and the next supported action. A partner will read it during the debrief.
+### Investigation and response, 20 minutes
 
-**Ready for the debrief** when another engineer can identify the candidate and your reason for accepting or holding it. A justified hold can demonstrate the required judgment. Lab C supplies a reference candidate independently of this result.
+4. Ask Codex for a hypothesis using the observed records and file listing. Verify its key claim. Identify which stored path lacks a file and whether a file with the expected checksum exists at the intended destination. Record the original/archive state for the affected document. The health-check exit is 1 when it finds an error.
+5. Inspect the existing receiver's already-moved-file logic. A useful source search is shown below. Decide whether the documented retry route fits the observed state, or whether you should hold or escalate.
+
+```bash
+rg -n '_path_matches_checksum|original_already_moved' src/documents/signals/handlers.py
+```
+
+6. A retry is supported in this fixture when the stored original is absent, its intended destination has the expected checksum, the archive remains accessible, and the synthetic storage fault has ended. Record those observations before running the retry. If they differ, hold and state the missing evidence.
+
+```bash
+uv run --frozen python course_lab.py ops retry
+uv run --frozen python course_lab.py ops inspect
+uv run --frozen python course_lab.py ops check
+```
+
+7. After a supported retry, verify stored paths, accessible files and unchanged checksums for all three documents. The final health check should return `[]` and exit 0. Reconcile these observations with the command's summary.
+
+### Handoff, 5 minutes
+
+8. Record your decision and actual final state. Add one bounded follow-up, operating-note clarification or verification improvement justified by the incident. Give its completion condition. If you held the operation, record why and what observation would permit the next action.
+
+**Ready for the debrief** when a partner can use your record to identify the supported next action and its decisive evidence. Explain why reverting source code alone would not reconcile a moved file and an old database path.
 
 
 ## Finishing and getting help
