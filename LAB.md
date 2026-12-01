@@ -1,3 +1,7 @@
+# Lab B reference solution
+
+This checkpoint supplies the completed command for trainer review or a labelled learner fallback. The failure-reporting group and full suite should pass.
+
 # Student lab guide
 
 Draft 1, refined during the second code rehearsal on 1 December 2026

@@ -1,10 +1,10 @@
 {
   "lab": "B",
-  "checkpoint": "start",
+  "checkpoint": "reference-solution",
   "source_origin_revision": "faa6f09f289bad52fe8dce9d97ab9e121ae37e6b",
   "provided_contract": true,
   "candidate_hashes": {
-    "src/documents/management/commands/document_renamer.py": "4d8d6dd8b4bd885688df97bce1b6eaa00cb7ff0882498a0340563d46201d4d6b",
+    "src/documents/management/commands/document_renamer.py": "d18c7c455d586d84e2b69452b83e306977fcf0399e970544d92c9f0eb84052fc",
     "src/documents/signals/handlers.py": "ef268459cb8ae030394d531a6e18d036a961c93a8ea62be14136a41b6a2feac6"
   }
 }
